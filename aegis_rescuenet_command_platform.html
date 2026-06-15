@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RescueNet | National Crisis Command Platform</title>
+    <!-- Tailwind CSS Engine -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Tactical Clean Interface -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Vector Icons Library -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- GSAP Animation Engine for Scroll-Driven Elements -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#141d2e',
+                            900: '#0b1329',
+                            950: '#020617', 
+                        },
+                        brand: {
+                            red: '#f87171',
+                            redDark: '#ef4444',
+                            orange: '#fb923c',
+                            orangeDark: '#f97316',
+                            cyan: '#22d3ee',
+                            cyanDark: '#06b6d4',
+                            blue: '#818cf8', /* Redefined blue for volunteer centers */
+                            green: '#4ade80'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #020617; 
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            /* Premium tactical grid background pattern */
+            background-image: 
+                radial-gradient(rgba(30, 41, 59, 0.5) 1px, transparent 1px),
+                linear-gradient(to right, rgba(15, 23, 42, 0.4) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(15, 23, 42, 0.4) 1px, transparent 1px);
+            background-size: 24px 24px, 120px 120px, 120px 120px;
+            background-position: center center;
+        }
+
+        /* Focus outlines for high accessibility */
+        *:focus-visible {
+            outline: 2px solid #22d3ee;
+            outline-offset: 4px;
+        }
+
+        /* Seamless Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        .tactical-border {
+            border: 1px solid rgba(30, 41, 59, 0.8);
+        }
+        
+        .tactical-card {
+            background: rgba(11, 19, 41, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(30, 41, 59, 0.8);
+            transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        .tactical-card:hover {
+            border-color: rgba(71, 85, 105, 0.8);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px -10px rgba(0, 0, 0, 0.7), 0 0 15px -5px rgba(34, 211, 238, 0.15);
+        }
+
+        /* Glowing interactive effect for critical units */
+        .glow-hover:hover {
+            box-shadow: 0 0 20px -3px rgba(34, 211, 238, 0.3);
+            border-color: #22d3ee;
+        }
+
+        /* Loader Animation */
+        .loader {
+            border: 2px solid rgba(255,255,255,0.1);
+            border-left-color: #22d3ee;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Form Input overrides */
+        .tactical-input {
+            background: rgba(2, 6, 23, 0.9);
+            border: 1px solid rgba(30, 41, 59, 0.9);
+            color: white;
+            transition: all 0.2s ease-in-out;
+        }
+        .tactical-input:focus {
+            outline: none;
+            border-color: #22d3ee;
+            background: #0b1329;
+            box-shadow: 0 0 10px -3px rgba(34, 211, 238, 0.25);
+        }
+
+        /* Dynamic map canvas pointer */
+        #network-map {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Pulsing Status Ring Animation */
+        .status-pulse {
+            box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.4);
+            animation: pulse-ring 2.5s infinite cubic-bezier(0.25, 0, 0, 1);
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.7); }
+            70% { box-shadow: 0 0 0 8px rgba(34, 211, 238, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0); }
+        }
+
+        /* Navigation indicator underline animation */
+        .nav-link {
+            position: relative;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            transform: scaleX(0);
+            height: 1px;
+            bottom: -2px;
+            left: 0;
+            background-color: #22d3ee;
+            transform-origin: bottom right;
+            transition: transform 0.25s ease-out;
+        }
+        .nav-link:hover::after {
+            transform: scaleX(1);
+            transform-origin: bottom left;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-brand-cyan selection:text-slate-950 font-sans text-slate-100">
+
+    <!-- Toast notifications panel -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+    <nav id="nav-header" class="fixed top-0 w-full z-40 bg-slate-950/85 backdrop-blur-xl border-b border-slate-900 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <a href="#" class="flex items-center gap-2" aria-label="RescueNet Home">
+                    <div class="relative flex h-6 w-6">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-40"></span>
+                        <span class="relative inline-flex rounded-full h-6 w-6 bg-brand-cyan/20 border border-brand-cyan items-center justify-center">
+                            <i data-lucide="shield" class="w-3 h-3 text-brand-cyan"></i>
+                        </span>
+                    </div>
+                    <span class="font-bold tracking-wider text-sm md:text-base text-white">RESCUENET <span class="text-slate-400 font-mono text-[10px] ml-1.5 hidden sm:inline">// CIVIL COMMAND</span></span>
+                </a>
+            </div>
+            
+            <!-- Desktop Nav Items -->
+            <div class="hidden lg:flex items-center gap-8">
+                <a href="#dashboard-section" class="nav-link text-[11px] uppercase tracking-widest text-slate-300 hover:text-brand-cyan transition-colors font-medium py-1">Hazards Portal</a>
+                <a href="#shelter-section" class="nav-link text-[11px] uppercase tracking-widest text-slate-300 hover:text-brand-cyan transition-colors font-medium py-1">Shelter Dispatch</a>
+                <a href="#safety-section" class="nav-link text-[11px] uppercase tracking-widest text-slate-300 hover:text-brand-cyan transition-colors font-medium py-1">Tactical Guides</a>
+                <a href="#contact-section" class="nav-link text-[11px] uppercase tracking-widest text-slate-300 hover:text-brand-cyan transition-colors font-medium py-1">Emergency Lines</a>
+                <a href="#report-section" class="nav-link text-[11px] uppercase tracking-widest text-slate-300 hover:text-brand-cyan transition-colors font-medium py-1">Transmit Field Intel</a>
+            </div>
+
+            <!-- Header Action Controls -->
+            <div class="flex items-center gap-4">
+                <div class="hidden sm:flex items-center gap-2 text-[11px] font-mono text-slate-300 bg-slate-900 px-3 py-1.5 rounded border border-slate-800">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-brand-cyan"></i>
+                    <span id="live-clock">00:00:00 UTC</span>
+                </div>
+                <!-- Mobile Navigation Toggle -->
+                <button id="mobile-menu-toggle" class="lg:hidden p-2 text-slate-300 hover:text-brand-cyan transition-colors focus:outline-none" aria-label="Toggle Navigation Menu">
+                    <i data-lucide="menu" id="menu-icon-state" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation Drawer -->
+        <div id="mobile-drawer" class="hidden lg:hidden border-t border-slate-900 bg-slate-950 px-4 pt-3 pb-6 space-y-3 transition-all duration-300">
+            <a href="#dashboard-section" class="mobile-nav-link block px-3 py-2 rounded text-sm text-slate-300 hover:bg-slate-900 hover:text-brand-cyan transition-all">Hazards Dashboard</a>
+            <a href="#shelter-section" class="mobile-nav-link block px-3 py-2 rounded text-sm text-slate-300 hover:bg-slate-900 hover:text-brand-cyan transition-all">Shelter Logistics</a>
+            <a href="#safety-section" class="mobile-nav-link block px-3 py-2 rounded text-sm text-slate-300 hover:bg-slate-900 hover:text-brand-cyan transition-all">Preparedness Manuals</a>
+            <a href="#contact-section" class="mobile-nav-link block px-3 py-2 rounded text-sm text-slate-300 hover:bg-slate-900 hover:text-brand-cyan transition-all">Primary Call Center</a>
+            <a href="#report-section" class="mobile-nav-link block px-3 py-2 rounded text-sm text-slate-300 hover:bg-slate-900 hover:text-brand-cyan transition-all">Transmit Field Intel</a>
+            <div class="pt-3 border-t border-slate-900 flex items-center justify-between text-[11px] font-mono text-slate-500">
+                <span>SYSTEM STATUS:</span>
+                <span class="text-brand-green flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-brand-green"></span> SECURED NOMINAL</span>
+            </div>
+        </div>
+    </nav>
+
+    <main class="pt-16 min-h-screen flex flex-col">
+        
+        <!-- Premium Full-Height Split-Screen Hero -->
+        <section id="hero-section" class="relative min-h-[calc(100vh-4rem)] flex items-center py-12 lg:py-0 overflow-hidden border-b border-slate-900">
+            <div class="max-w-[1400px] w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+                
+                <!-- LEFT PANEL: Narrative and Strategic Navigation CTAs -->
+                <div class="lg:col-span-5 flex flex-col justify-center space-y-6">
+                    <div class="gsap-hero">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-brand-cyan/10 border border-brand-cyan/20 text-[10px] font-semibold text-brand-cyan tracking-wider uppercase mb-4">
+                            <span class="w-1.5 h-1.5 rounded-full bg-brand-cyan status-pulse"></span> National Disaster Support Network
+                        </span>
+                        <h1 class="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-white leading-[1.1] mb-4">
+                            When Every <br/>
+                            <span class="text-slate-400">Second Counts.</span>
+                        </h1>
+                        <p class="text-sm md:text-base text-slate-400 leading-relaxed max-w-lg">
+                            RescueNet acts as a highly resilient, real-time coordination nexus for civil protection and disaster control. We synchronize live risk telemetry, active shelter availability, and certified safety manuals to secure communities in crisis-consequence zones.
+                        </p>
+                    </div>
+
+                    <!-- Actions & Buttons -->
+                    <div class="gsap-hero flex flex-wrap items-center gap-4">
+                        <a href="#report-section" class="px-6 py-3 rounded bg-brand-cyan hover:bg-cyan-400 text-slate-950 font-semibold transition-all hover:translate-y-[-1px] active:translate-y-[1px] flex items-center gap-2 text-xs uppercase tracking-wider">
+                            <i data-lucide="alert-triangle" class="w-4 h-4"></i> Report Critical Incident
+                        </a>
+                        <a href="#shelter-section" class="px-6 py-3 rounded border border-slate-800 text-slate-300 font-semibold hover:bg-slate-900 hover:text-white hover:border-slate-700 transition-all hover:translate-y-[-1px] active:translate-y-[1px] flex items-center gap-2 text-xs uppercase tracking-wider">
+                            <i data-lucide="tent" class="w-4 h-4"></i> Find Safe Shelter
+                        </a>
+                    </div>
+
+                    <!-- Impact Statistics Strip (Progressive Counting Target) -->
+                    <div class="gsap-hero grid grid-cols-2 sm:grid-cols-4 gap-4 py-6 border-y border-slate-900/60 max-w-xl">
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">Assisted</span>
+                            <span class="text-xl font-bold font-mono text-white stat-counter" data-target="1240" data-suffix="+">0+</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">Active Shelters</span>
+                            <span class="text-xl font-bold font-mono text-white stat-counter" data-target="38">0</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">Volunteers</span>
+                            <span class="text-xl font-bold font-mono text-white stat-counter" data-target="89">0</span>
+                        </div>
+                        <div>
+                            <span class="text-[10px] font-mono uppercase tracking-wider text-slate-500 block">Response Metric</span>
+                            <span class="text-xl font-bold font-mono text-brand-cyan stat-counter" data-target="15" data-prefix="<" data-suffix="m">&lt;15m</span>
+                        </div>
+                    </div>
+
+                    <!-- Core Verification Standards -->
+                    <div class="gsap-hero flex flex-col gap-2.5 text-xs text-slate-400">
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="check-circle" class="w-4 h-4 text-brand-cyan shrink-0"></i>
+                            <span>Continuous 24/7 Civil Protection Telemetry</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="check-circle" class="w-4 h-4 text-brand-cyan shrink-0"></i>
+                            <span>Decentralized Shelter Resource Syncing</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <i data-lucide="check-circle" class="w-4 h-4 text-brand-cyan shrink-0"></i>
+                            <span>Integrated Offline Public Safety Manuals</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT PANEL: Mission Control Panel & Live Canvas Mapping -->
+                <div class="lg:col-span-7 gsap-hero relative w-full h-[620px] lg:h-[680px] flex flex-col">
+                    <div class="flex-1 bg-slate-900/40 border border-slate-900 rounded-xl shadow-2xl flex flex-col overflow-hidden backdrop-blur-md">
+                        
+                        <!-- Panel Control Bar -->
+                        <div class="px-5 py-3.5 border-b border-slate-900 bg-slate-950 flex flex-wrap justify-between items-center gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="flex h-2 w-2 relative">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-cyan opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-brand-cyan"></span>
+                                </span>
+                                <span class="text-[10px] font-mono tracking-widest text-slate-400 uppercase">Interactive Response Mesh</span>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <div class="text-[9px] text-slate-400 font-mono flex items-center gap-1.5 bg-slate-950 px-2 py-1 rounded border border-slate-900">
+                                    <i id="update-spinner" data-lucide="refresh-cw" class="w-3 h-3 text-brand-cyan"></i>
+                                    <span id="last-updated">Updated just now</span>
+                                </div>
+                                <span class="text-[9px] text-brand-green font-mono tracking-widest font-semibold uppercase">LINK NOMINAL</span>
+                            </div>
+                        </div>
+                        
+                        <!-- Control Center Content View -->
+                        <div class="p-5 flex flex-col gap-4 flex-1 overflow-hidden">
+                            
+                            <!-- Key Performance Operations Metrics Grid -->
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                <div class="bg-slate-950 border border-slate-900/80 rounded p-3 flex flex-col justify-between">
+                                    <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Active Incidents</span>
+                                    <div class="flex items-baseline gap-1.5 mt-1">
+                                        <span class="text-2xl font-light text-white tracking-tight stat-counter font-mono" data-target="18">0</span>
+                                        <span class="text-[9px] text-brand-red font-semibold bg-brand-red/10 px-1 py-0.5 rounded flex items-center font-mono"><i data-lucide="arrow-up" class="w-2.5 h-2.5 mr-0.5"></i>4</span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-900/80 rounded p-3 flex flex-col justify-between">
+                                    <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Active Field Teams</span>
+                                    <div class="flex items-baseline gap-1.5 mt-1">
+                                        <span class="text-2xl font-light text-white tracking-tight stat-counter font-mono" data-target="156">0</span>
+                                        <span class="text-[9px] text-slate-400 font-mono">DEP</span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-900/80 rounded p-3 flex flex-col justify-between">
+                                    <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Citizens Tracked Safe</span>
+                                    <div class="flex items-baseline gap-1 mt-1">
+                                        <span class="text-2xl font-light text-white tracking-tight stat-counter font-mono" data-target="14.6" data-suffix="k">0</span>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-900/80 rounded p-3 flex flex-col justify-between">
+                                    <span class="text-[9px] uppercase tracking-wider text-slate-500 font-bold">Dispatch Latency</span>
+                                    <div class="flex items-baseline gap-1 mt-1">
+                                        <span class="text-2xl font-light text-white tracking-tight stat-counter font-mono" data-target="8.4" data-suffix="m">0</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Integrated Spatial India Response Visualization -->
+                            <div id="map-container" class="relative w-full flex-1 min-h-[200px] rounded border border-slate-900 bg-slate-950 overflow-hidden group">
+                                <div class="absolute inset-x-0 top-0 p-3 bg-gradient-to-b from-slate-950 to-transparent z-20 pointer-events-none flex justify-between items-start">
+                                    <div>
+                                        <span class="text-[9px] font-mono tracking-widest text-slate-400 uppercase block">Spatial Command Array</span>
+                                        <span class="text-[10px] text-brand-cyan font-mono">India Telemetry Routing Grid</span>
+                                    </div>
+                                    <div class="flex gap-2.5">
+                                        <span class="flex items-center gap-1 text-[8px] font-mono uppercase text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-brand-red"></span> Emergency</span>
+                                        <span class="flex items-center gap-1 text-[8px] font-mono uppercase text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-brand-green"></span> Shelter</span>
+                                        <span class="flex items-center gap-1 text-[8px] font-mono uppercase text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-brand-blue"></span> Logistics</span>
+                                    </div>
+                                </div>
+                                
+                                <canvas id="network-map"></canvas>
+                                
+                                <!-- Canvas Interactive Tooltip -->
+                                <div id="map-tooltip" class="absolute opacity-0 pointer-events-none bg-slate-900/95 border border-slate-800 text-[10px] text-white px-2.5 py-1.5 rounded shadow-xl transition-opacity duration-150 z-20 transform -translate-x-1/2 -translate-y-full mt-[-8px] whitespace-nowrap font-mono">
+                                    <span id="tooltip-text">Tactical Node</span>
+                                </div>
+                            </div>
+
+                            <!-- Live Incident Activity Streams -->
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 shrink-0">
+                                <div class="bg-slate-950 border border-slate-900 rounded p-3">
+                                    <h4 class="text-[9px] uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center gap-1.5">
+                                        <i data-lucide="radio" class="w-3.5 h-3.5 text-brand-cyan animate-pulse"></i> Operational Feed
+                                    </h4>
+                                    <div class="space-y-2 relative before:absolute before:inset-y-0.5 before:left-[3px] before:w-[1px] before:bg-slate-900">
+                                        <div class="flex gap-2.5 text-xs relative pl-1">
+                                            <div class="w-1.5 h-1.5 rounded-full bg-brand-red ring-4 ring-slate-950 relative z-10 shrink-0 mt-1"></div>
+                                            <div>
+                                                <div class="text-slate-300 text-[10px] font-semibold leading-tight">Coastal Surge Level Red Warn (Sector 4)</div>
+                                                <div class="text-slate-500 text-[8px] font-mono mt-0.5">3m ago</div>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2.5 text-xs relative pl-1">
+                                            <div class="w-1.5 h-1.5 rounded-full bg-brand-cyan ring-4 ring-slate-950 relative z-10 shrink-0 mt-1"></div>
+                                            <div>
+                                                <div class="text-slate-300 text-[10px] font-semibold leading-tight">Camp Alpha Logistics Verified & Sync'd</div>
+                                                <div class="text-slate-500 text-[8px] font-mono mt-0.5">14m ago</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-950 border border-slate-900 rounded p-3 flex flex-col justify-between">
+                                    <h4 class="text-[9px] uppercase tracking-wider text-slate-400 font-bold flex items-center gap-1.5">
+                                        <i data-lucide="satellite" class="w-3.5 h-3.5 text-brand-cyan"></i> Communication Status
+                                    </h4>
+                                    <div class="space-y-1.5 my-1.5">
+                                        <div class="flex justify-between text-[10px]"><span class="text-slate-400">SATCOM Channels</span><span class="text-brand-green font-mono">98% UP</span></div>
+                                        <div class="flex justify-between text-[10px]"><span class="text-slate-400">RF Transceivers</span><span class="text-brand-green font-mono">NOMINAL</span></div>
+                                    </div>
+                                    <div class="text-[8px] text-slate-500 font-mono border-t border-slate-900/60 pt-1.5">
+                                        System Secure Link: AES-GCM-256
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: Active Hazard Alert Center -->
+        <section id="dashboard-section" class="py-20 border-b border-slate-900 bg-slate-950/20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Section Header -->
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4 gsap-section">
+                    <div>
+                        <span class="text-[10px] font-bold text-brand-cyan uppercase tracking-widest font-mono">Active Incidents Dashboard</span>
+                        <h2 class="text-2xl md:text-3xl font-bold text-white mt-1">Live Civil Hazards</h2>
+                        <p class="text-slate-400 text-xs mt-1">Direct verified risk vectors logged by regional protection services.</p>
+                    </div>
+                    
+                    <!-- Filtration Row -->
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="filterHazards('all')" class="hazard-filter-btn px-3.5 py-1.5 rounded font-mono text-[10px] tracking-wider border border-brand-cyan bg-brand-cyan/10 text-brand-cyan transition-all active:scale-95" data-filter="all">
+                            ALL CHANNELS
+                        </button>
+                        <button onclick="filterHazards('critical')" class="hazard-filter-btn px-3.5 py-1.5 rounded font-mono text-[10px] tracking-wider border border-slate-800 hover:border-brand-red text-slate-400 hover:text-brand-red transition-all active:scale-95" data-filter="critical">
+                            CRITICAL (RED)
+                        </button>
+                        <button onclick="filterHazards('meteorological')" class="hazard-filter-btn px-3.5 py-1.5 rounded font-mono text-[10px] tracking-wider border border-slate-800 hover:border-brand-cyan text-slate-400 hover:text-brand-cyan transition-all active:scale-95" data-filter="meteorological">
+                            METEOROLOGICAL
+                        </button>
+                        <button onclick="filterHazards('geological')" class="hazard-filter-btn px-3.5 py-1.5 rounded font-mono text-[10px] tracking-wider border border-slate-800 hover:border-brand-orange text-slate-400 hover:text-brand-orange transition-all active:scale-95" data-filter="geological">
+                            GEOLOGICAL
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Dynamic Hazards Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6" id="alerts-grid">
+                    
+                    <!-- Alert Node 1 -->
+                    <div class="hazard-card alert-node-card tactical-card rounded p-5 cursor-pointer flex flex-col justify-between" data-category="meteorological" data-severity="critical" onclick="toggleAlertDetails(this)">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <span class="px-2 py-0.5 rounded font-mono font-bold text-[8px] bg-brand-red/15 border border-brand-red/30 text-brand-red uppercase tracking-widest">CRITICAL LEVEL</span>
+                                <span class="text-[9px] font-mono text-slate-500">ID: HAZ-FLD-01</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white transition-colors flex items-center gap-2 group-hover:text-brand-cyan">
+                                <i data-lucide="waves" class="w-4 h-4 text-brand-red shrink-0"></i> Coastal Storm Surge Warn
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2 line-clamp-2">High-velocity tidal flow predicted to breach coastal protective infrastructure in Sector 4. High-ground muster paths active.</p>
+                        </div>
+                        
+                        <div class="border-t border-slate-900 mt-4 pt-3 flex items-center justify-between">
+                            <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-brand-cyan"></i> SECTOR 4 COASTLINES</span>
+                            <span class="text-[9px] font-mono text-slate-500 flex items-center gap-1">13:12 UTC <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300 chevron-icon"></i></span>
+                        </div>
+
+                        <!-- Subpanel details inside alert card -->
+                        <div class="alert-subpanel hidden mt-4 pt-4 border-t border-slate-900 text-xs text-slate-300 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 font-mono text-[9px] text-slate-500">
+                                <div>AFFECTED POP: ~120,000</div>
+                                <div>WAVE HEIGHTS: 4.8 METERS</div>
+                            </div>
+                            <p class="text-slate-400 bg-slate-950 p-2.5 rounded border border-slate-900 leading-relaxed text-[11px]">
+                                <strong class="text-brand-red">Action Requirements:</strong> Restrict coastal movement. Reinforce secondary structural walls. Muster locations Alpha and Beta are operating standby receiving.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Alert Node 2 -->
+                    <div class="hazard-card alert-node-card tactical-card rounded p-5 cursor-pointer flex flex-col justify-between" data-category="meteorological" data-severity="warning" onclick="toggleAlertDetails(this)">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <span class="px-2 py-0.5 rounded font-mono font-bold text-[8px] bg-brand-orange/15 border border-brand-orange/30 text-brand-orange uppercase tracking-widest">HIGH ALERT</span>
+                                <span class="text-[9px] font-mono text-slate-500">ID: HAZ-CYC-09</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white transition-colors flex items-center gap-2">
+                                <i data-lucide="wind" class="w-4 h-4 text-brand-orange shrink-0"></i> Cyclone System Tracking
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2 line-clamp-2">Low-pressure rotational cell heading northwest with sustained winds of 120km/h. Predicted landfall in 12 hours.</p>
+                        </div>
+                        
+                        <div class="border-t border-slate-900 mt-4 pt-3 flex items-center justify-between">
+                            <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-brand-cyan"></i> EASTERN SHORELINE</span>
+                            <span class="text-[9px] font-mono text-slate-500 flex items-center gap-1">11:05 UTC <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300 chevron-icon"></i></span>
+                        </div>
+
+                        <div class="alert-subpanel hidden mt-4 pt-4 border-t border-slate-900 text-xs text-slate-300 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 font-mono text-[9px] text-slate-500">
+                                <div>WIND INTENSITY: CAT 2</div>
+                                <div>BAROMETRIC STRESS: 975hPa</div>
+                            </div>
+                            <p class="text-slate-400 bg-slate-950 p-2.5 rounded border border-slate-900 leading-relaxed text-[11px]">
+                                <strong class="text-brand-orange">Action Requirements:</strong> Deploy protective storm shutters. Verify structural integrity of roof beams. Charge primary backup communications.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Alert Node 3 -->
+                    <div class="hazard-card alert-node-card tactical-card rounded p-5 cursor-pointer flex flex-col justify-between" data-category="geological" data-severity="critical" onclick="toggleAlertDetails(this)">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <span class="px-2 py-0.5 rounded font-mono font-bold text-[8px] bg-brand-red/15 border border-brand-red/30 text-brand-red uppercase tracking-widest">CRITICAL LEVEL</span>
+                                <span class="text-[9px] font-mono text-slate-500">ID: HAZ-EQ-04</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white transition-colors flex items-center gap-2">
+                                <i data-lucide="activity" class="w-4 h-4 text-brand-red shrink-0"></i> Structural Tremor Risk
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2 line-clamp-2">Secondary tectonic tremor sequence registering 5.8 Magnitude. Local utilities offline in affected municipal zones.</p>
+                        </div>
+                        
+                        <div class="border-t border-slate-900 mt-4 pt-3 flex items-center justify-between">
+                            <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-brand-cyan"></i> CENTRAL RIDGE</span>
+                            <span class="text-[9px] font-mono text-slate-500 flex items-center gap-1">09:40 UTC <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300 chevron-icon"></i></span>
+                        </div>
+
+                        <div class="alert-subpanel hidden mt-4 pt-4 border-t border-slate-900 text-xs text-slate-300 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 font-mono text-[9px] text-slate-500">
+                                <div>MAGNITUDE: 5.8 Mw</div>
+                                <div>HYPOCENTER DEPTH: 12km</div>
+                            </div>
+                            <p class="text-slate-400 bg-slate-950 p-2.5 rounded border border-slate-900 leading-relaxed text-[11px]">
+                                <strong class="text-brand-red">Action Requirements:</strong> Move away from overhead lines. Maintain low center of gravity. Stand by for potential gas/leak alerts.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Alert Node 4 -->
+                    <div class="hazard-card alert-node-card tactical-card rounded p-5 cursor-pointer flex flex-col justify-between" data-category="meteorological" data-severity="warning" onclick="toggleAlertDetails(this)">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <span class="px-2 py-0.5 rounded font-mono font-bold text-[8px] bg-brand-orange/15 border border-brand-orange/30 text-brand-orange uppercase tracking-widest">HIGH ALERT</span>
+                                <span class="text-[9px] font-mono text-slate-500">ID: HAZ-HTW-12</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white transition-colors flex items-center gap-2">
+                                <i data-lucide="sun" class="w-4 h-4 text-brand-orange shrink-0"></i> Severe Heatwave Advisory
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2 line-clamp-2">Ambient regional thermal profiles projected to top 46°C. Power grid operating limits near max capacity thresholds.</p>
+                        </div>
+                        
+                        <div class="border-t border-slate-900 mt-4 pt-3 flex items-center justify-between">
+                            <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-brand-cyan"></i> SOUTHERN ZONE</span>
+                            <span class="text-[9px] font-mono text-slate-500 flex items-center gap-1">08:00 UTC <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300 chevron-icon"></i></span>
+                        </div>
+
+                        <div class="alert-subpanel hidden mt-4 pt-4 border-t border-slate-900 text-xs text-slate-300 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 font-mono text-[9px] text-slate-500">
+                                <div>PEAK HEAT: 46.8°C</div>
+                                <div>RELATIVE HUMIDITY: 11%</div>
+                            </div>
+                            <p class="text-slate-400 bg-slate-950 p-2.5 rounded border border-slate-900 leading-relaxed text-[11px]">
+                                <strong class="text-brand-orange">Action Requirements:</strong> Deploy hydration facilities. Isolate and shutdown high-demand electrical panels. Monitor vulnerable populations.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Alert Node 5 -->
+                    <div class="hazard-card alert-node-card tactical-card rounded p-5 cursor-pointer flex flex-col justify-between" data-category="geological" data-severity="warning" onclick="toggleAlertDetails(this)">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <span class="px-2 py-0.5 rounded font-mono font-bold text-[8px] bg-brand-orange/15 border border-brand-orange/30 text-brand-orange uppercase tracking-widest">HIGH ALERT</span>
+                                <span class="text-[9px] font-mono text-slate-500">ID: HAZ-WLD-03</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white transition-colors flex items-center gap-2">
+                                <i data-lucide="flame" class="w-4 h-4 text-brand-orange shrink-0"></i> Active Wildfire Spread
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2 line-clamp-2">High wind profiles and dry terrain are driving fire containment lines outward along the valley range.</p>
+                        </div>
+                        
+                        <div class="border-t border-slate-900 mt-4 pt-3 flex items-center justify-between">
+                            <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-brand-cyan"></i> WEST VALLEY RIDGE</span>
+                            <span class="text-[9px] font-mono text-slate-500 flex items-center gap-1">05:40 UTC <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300 chevron-icon"></i></span>
+                        </div>
+
+                        <div class="alert-subpanel hidden mt-4 pt-4 border-t border-slate-900 text-xs text-slate-300 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 font-mono text-[9px] text-slate-500">
+                                <div>SPREAD RATE: 8 km/h</div>
+                                <div>FOREST HUMIDITY: 14%</div>
+                            </div>
+                            <p class="text-slate-400 bg-slate-950 p-2.5 rounded border border-slate-900 leading-relaxed text-[11px]">
+                                <strong class="text-brand-orange">Action Requirements:</strong> Clear firebreak buffers around residential zones. Wear particulate masks. Stand by for evac alerts.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Alert Node 6 -->
+                    <div class="hazard-card alert-node-card tactical-card rounded p-5 cursor-pointer flex flex-col justify-between" data-category="meteorological" data-severity="warning" onclick="toggleAlertDetails(this)">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <span class="px-2 py-0.5 rounded font-mono font-bold text-[8px] bg-brand-orange/15 border border-brand-orange/30 text-brand-orange uppercase tracking-widest">HIGH ALERT</span>
+                                <span class="text-[9px] font-mono text-slate-500">ID: HAZ-RNF-18</span>
+                            </div>
+                            <h3 class="text-base font-bold text-white transition-colors flex items-center gap-2">
+                                <i data-lucide="cloud-rain" class="w-4 h-4 text-brand-orange shrink-0"></i> Heavy Rainfall warning
+                            </h3>
+                            <p class="text-xs text-slate-400 mt-2 line-clamp-2">Regional volume logs reporting over 140mm within 4 hours. Structural drainage lines running at capacity.</p>
+                        </div>
+                        
+                        <div class="border-t border-slate-900 mt-4 pt-3 flex items-center justify-between">
+                            <span class="text-[10px] font-mono text-slate-400 flex items-center gap-1"><i data-lucide="map-pin" class="w-3 h-3 text-brand-cyan"></i> CITY BASIN</span>
+                            <span class="text-[9px] font-mono text-slate-500 flex items-center gap-1">02:15 UTC <i data-lucide="chevron-down" class="w-3.5 h-3.5 transition-transform duration-300 chevron-icon"></i></span>
+                        </div>
+
+                        <div class="alert-subpanel hidden mt-4 pt-4 border-t border-slate-900 text-xs text-slate-300 space-y-2">
+                            <div class="grid grid-cols-2 gap-2 font-mono text-[9px] text-slate-500">
+                                <div>PRECIP RATE: 35.5 mm/h</div>
+                                <div>FLOOD WATER: 0.8 Meters</div>
+                            </div>
+                            <p class="text-slate-400 bg-slate-950 p-2.5 rounded border border-slate-900 leading-relaxed text-[11px]">
+                                <strong class="text-brand-orange">Action Requirements:</strong> Divert transit vectors away from subways/tunnels. Elevate lower-level equipment. Avoid open water channels.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: Shelter Dispatch & Rescue Logistics -->
+        <section id="shelter-section" class="py-20 bg-slate-950 border-b border-slate-900">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4 gsap-section">
+                    <div>
+                        <span class="text-[10px] font-bold text-brand-cyan uppercase tracking-widest font-mono">Disaster Rescue Logistics</span>
+                        <h2 class="text-2xl md:text-3xl font-bold text-white mt-1">Shelter Locator Operations</h2>
+                        <p class="text-slate-400 text-xs mt-1">Capacity monitoring, medical readiness profiles, and tactical supply logistics.</p>
+                    </div>
+                    <div class="text-right flex flex-col items-start md:items-end gap-1.5">
+                        <span class="text-xs font-mono text-slate-500">Regional Live Synced Nodes</span>
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-brand-green"></span>
+                            <span class="text-[10px] font-mono text-brand-green uppercase font-semibold">ALL SENSORS ONLINE</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logistics Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Shelter 1 -->
+                    <div class="tactical-card rounded p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i data-lucide="tent" class="w-4 h-4 text-brand-cyan shrink-0"></i> Relief Camp Alpha
+                                </h3>
+                                <span class="text-[9px] font-mono text-brand-cyan bg-brand-cyan/5 px-2 py-0.5 rounded border border-brand-cyan/20">NORTH RANGE</span>
+                            </div>
+                            
+                            <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                <span>Radial Distance</span>
+                                <span class="font-mono text-slate-200">1.2 km away</span>
+                            </div>
+
+                            <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+                                <span>Occupancy Matrix</span>
+                                <span class="font-mono text-brand-red font-semibold">450 / 500 Capacity</span>
+                            </div>
+
+                            <!-- Capacitance Meter -->
+                            <div class="w-full bg-slate-950 rounded-full h-1.5 mb-3 overflow-hidden">
+                                <div class="bg-brand-red h-1.5 rounded-full" style="width: 90%"></div>
+                            </div>
+
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-[9px] font-mono text-slate-500">LAST UPDATE: 2m ago</span>
+                                <span class="px-2 py-0.5 rounded text-[8px] font-bold font-mono bg-brand-red/10 text-brand-red border border-brand-red/20 uppercase">Nearly Full</span>
+                            </div>
+
+                            <!-- Provision Matrix -->
+                            <div class="border-t border-slate-900 pt-3 mb-4">
+                                <span class="text-[9px] uppercase font-mono tracking-wider text-slate-500 block mb-2">PROVISIONS AVAILABLE</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="shield-alert" class="w-2.5 h-2.5 text-brand-cyan"></i> Medical Aid</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="apple" class="w-2.5 h-2.5 text-brand-cyan"></i> Food Supplies</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="zap" class="w-2.5 h-2.5 text-brand-cyan"></i> Power Backup</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="smile" class="w-2.5 h-2.5 text-brand-cyan"></i> Child Safe</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateShelterRoute('Relief Camp Alpha')" class="w-full py-2 rounded bg-slate-950 hover:bg-slate-900 border border-slate-900 hover:border-slate-800 text-xs text-slate-300 hover:text-white font-medium transition-all flex justify-center items-center gap-2">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Plot Evacuation Path
+                        </button>
+                    </div>
+
+                    <!-- Shelter 2 -->
+                    <div class="tactical-card rounded p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i data-lucide="tent" class="w-4 h-4 text-brand-cyan shrink-0"></i> Relief Camp Beta
+                                </h3>
+                                <span class="text-[9px] font-mono text-brand-cyan bg-brand-cyan/5 px-2 py-0.5 rounded border border-brand-cyan/20">WEST RANGE</span>
+                            </div>
+                            
+                            <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                <span>Radial Distance</span>
+                                <span class="font-mono text-slate-200">4.8 km away</span>
+                            </div>
+
+                            <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+                                <span>Occupancy Matrix</span>
+                                <span class="font-mono text-brand-green font-semibold">120 / 800 Capacity</span>
+                            </div>
+
+                            <!-- Capacitance Meter -->
+                            <div class="w-full bg-slate-950 rounded-full h-1.5 mb-3 overflow-hidden">
+                                <div class="bg-brand-green h-1.5 rounded-full" style="width: 15%"></div>
+                            </div>
+
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-[9px] font-mono text-slate-500">LAST UPDATE: 14m ago</span>
+                                <span class="px-2 py-0.5 rounded text-[8px] font-bold font-mono bg-brand-green/10 text-brand-green border border-brand-green/20 uppercase">Spaces Available</span>
+                            </div>
+
+                            <!-- Provision Matrix -->
+                            <div class="border-t border-slate-900 pt-3 mb-4">
+                                <span class="text-[9px] uppercase font-mono tracking-wider text-slate-500 block mb-2">PROVISIONS AVAILABLE</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="droplet" class="w-2.5 h-2.5 text-brand-cyan"></i> Clean Water</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="zap" class="w-2.5 h-2.5 text-brand-cyan"></i> Power Backup</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="accessibility" class="w-2.5 h-2.5 text-brand-cyan"></i> Wheelchair Access</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="cat" class="w-2.5 h-2.5 text-brand-cyan"></i> Pet Friendly</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateShelterRoute('Relief Camp Beta')" class="w-full py-2 rounded bg-slate-950 hover:bg-slate-900 border border-slate-900 hover:border-slate-800 text-xs text-slate-300 hover:text-white font-medium transition-all flex justify-center items-center gap-2">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Plot Evacuation Path
+                        </button>
+                    </div>
+
+                    <!-- Shelter 3 -->
+                    <div class="tactical-card rounded p-5 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start gap-4 mb-3">
+                                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i data-lucide="tent" class="w-4 h-4 text-brand-cyan shrink-0"></i> Camp Gamma (Stadium)
+                                </h3>
+                                <span class="text-[9px] font-mono text-brand-cyan bg-brand-cyan/5 px-2 py-0.5 rounded border border-brand-cyan/20">SOUTH RANGE</span>
+                            </div>
+                            
+                            <div class="flex justify-between text-xs text-slate-400 mb-2">
+                                <span>Radial Distance</span>
+                                <span class="font-mono text-slate-200">3.1 km away</span>
+                            </div>
+
+                            <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+                                <span>Occupancy Matrix</span>
+                                <span class="font-mono text-brand-orange font-semibold">310 / 400 Capacity</span>
+                            </div>
+
+                            <!-- Capacitance Meter -->
+                            <div class="w-full bg-slate-950 rounded-full h-1.5 mb-3 overflow-hidden">
+                                <div class="bg-brand-orange h-1.5 rounded-full" style="width: 77.5%"></div>
+                            </div>
+
+                            <div class="flex justify-between items-center mb-4">
+                                <span class="text-[9px] font-mono text-slate-500">LAST UPDATE: 10m ago</span>
+                                <span class="px-2 py-0.5 rounded text-[8px] font-bold font-mono bg-brand-orange/10 text-brand-orange border border-brand-orange/20 uppercase">Filling Fast</span>
+                            </div>
+
+                            <!-- Provision Matrix -->
+                            <div class="border-t border-slate-900 pt-3 mb-4">
+                                <span class="text-[9px] uppercase font-mono tracking-wider text-slate-500 block mb-2">PROVISIONS AVAILABLE</span>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="shield-alert" class="w-2.5 h-2.5 text-brand-cyan"></i> Medical Aid</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="droplet" class="w-2.5 h-2.5 text-brand-cyan"></i> Clean Water</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="apple" class="w-2.5 h-2.5 text-brand-cyan"></i> Food Supplies</span>
+                                    <span class="px-2 py-0.5 rounded bg-slate-950 border border-slate-900 text-[9px] text-slate-300 flex items-center gap-1"><i data-lucide="accessibility" class="w-2.5 h-2.5 text-brand-cyan"></i> Wheelchair Access</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="calculateShelterRoute('Camp Gamma (Stadium)')" class="w-full py-2 rounded bg-slate-950 hover:bg-slate-900 border border-slate-900 hover:border-slate-800 text-xs text-slate-300 hover:text-white font-medium transition-all flex justify-center items-center gap-2">
+                            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Plot Evacuation Path
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: Interactive Preparedness Manuals -->
+        <section id="safety-section" class="py-20 border-b border-slate-900 bg-slate-900/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="mb-10 text-left gsap-section">
+                    <span class="text-[10px] font-bold text-brand-cyan uppercase tracking-widest font-mono font-bold">Civilian Defense Protocols</span>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mt-1">Disaster Preparedness Manuals</h2>
+                    <p class="text-slate-400 text-xs mt-1">High-integrity tactical field survival guides compiled by emergency rescue units.</p>
+                </div>
+
+                <!-- Guidance Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    
+                    <!-- Guide Card 1 -->
+                    <div onclick="openSafetyModal('flood')" class="tactical-card rounded p-5 cursor-pointer hover:scale-[1.01] flex flex-col justify-between group glow-hover">
+                        <div>
+                            <div class="p-3 bg-brand-cyan/15 border border-brand-cyan/20 text-brand-cyan rounded-lg w-12 h-12 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                                <i data-lucide="droplet" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white group-hover:text-brand-cyan transition-colors">Flood Action Protocols</h3>
+                            <p class="text-xs text-slate-400 mt-2">Critical procedures for flash floods and structural water intrusion incidents.</p>
+                        </div>
+                        <div class="text-[10px] font-mono text-slate-500 mt-5 pt-3 border-t border-slate-900 flex justify-between items-center">
+                            <span>SURVIVAL MODULE 01</span>
+                            <span class="text-brand-cyan flex items-center gap-1">Access Protocol <i data-lucide="arrow-right" class="w-3 h-3"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Guide Card 2 -->
+                    <div onclick="openSafetyModal('earthquake')" class="tactical-card rounded p-5 cursor-pointer hover:scale-[1.01] flex flex-col justify-between group glow-hover">
+                        <div>
+                            <div class="p-3 bg-brand-cyan/15 border border-brand-cyan/20 text-brand-cyan rounded-lg w-12 h-12 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                                <i data-lucide="activity" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white group-hover:text-brand-cyan transition-colors">Earthquake Tremor Safety</h3>
+                            <p class="text-xs text-slate-400 mt-2">Active tremor drop-cover-hold sequences and post-movement safe egress checksheets.</p>
+                        </div>
+                        <div class="text-[10px] font-mono text-slate-500 mt-5 pt-3 border-t border-slate-900 flex justify-between items-center">
+                            <span>SURVIVAL MODULE 02</span>
+                            <span class="text-brand-cyan flex items-center gap-1">Access Protocol <i data-lucide="arrow-right" class="w-3 h-3"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Guide Card 3 -->
+                    <div onclick="openSafetyModal('fire')" class="tactical-card rounded p-5 cursor-pointer hover:scale-[1.01] flex flex-col justify-between group glow-hover">
+                        <div>
+                            <div class="p-3 bg-brand-cyan/15 border border-brand-cyan/20 text-brand-cyan rounded-lg w-12 h-12 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                                <i data-lucide="flame" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white group-hover:text-brand-cyan transition-colors">Structure Fire Evacuation</h3>
+                            <p class="text-xs text-slate-400 mt-2">Egress route priority models, breathing air filters, and assembly protocol configurations.</p>
+                        </div>
+                        <div class="text-[10px] font-mono text-slate-500 mt-5 pt-3 border-t border-slate-900 flex justify-between items-center">
+                            <span>SURVIVAL MODULE 03</span>
+                            <span class="text-brand-cyan flex items-center gap-1">Access Protocol <i data-lucide="arrow-right" class="w-3 h-3"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Guide Card 4 -->
+                    <div onclick="openSafetyModal('cyclone')" class="tactical-card rounded p-5 cursor-pointer hover:scale-[1.01] flex flex-col justify-between group glow-hover">
+                        <div>
+                            <div class="p-3 bg-brand-cyan/15 border border-brand-cyan/20 text-brand-cyan rounded-lg w-12 h-12 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                                <i data-lucide="wind" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white group-hover:text-brand-cyan transition-colors">Cyclone Wind Readiness</h3>
+                            <p class="text-xs text-slate-400 mt-2">Reinforced barrier configurations, wind damage mitigation, and emergency device backups.</p>
+                        </div>
+                        <div class="text-[10px] font-mono text-slate-500 mt-5 pt-3 border-t border-slate-900 flex justify-between items-center">
+                            <span>SURVIVAL MODULE 04</span>
+                            <span class="text-brand-cyan flex items-center gap-1">Access Protocol <i data-lucide="arrow-right" class="w-3 h-3"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Guide Card 5 -->
+                    <div onclick="openSafetyModal('heatwave')" class="tactical-card rounded p-5 cursor-pointer hover:scale-[1.01] flex flex-col justify-between group glow-hover">
+                        <div>
+                            <div class="p-3 bg-brand-cyan/15 border border-brand-cyan/20 text-brand-cyan rounded-lg w-12 h-12 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                                <i data-lucide="sun" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white group-hover:text-brand-cyan transition-colors">Heatwave Exposure Protection</h3>
+                            <p class="text-xs text-slate-400 mt-2">Severe solar energy insulation shielding routines and hydration parameters.</p>
+                        </div>
+                        <div class="text-[10px] font-mono text-slate-500 mt-5 pt-3 border-t border-slate-900 flex justify-between items-center">
+                            <span>SURVIVAL MODULE 05</span>
+                            <span class="text-brand-cyan flex items-center gap-1">Access Protocol <i data-lucide="arrow-right" class="w-3 h-3"></i></span>
+                        </div>
+                    </div>
+
+                    <!-- Guide Card 6 -->
+                    <div onclick="openSafetyModal('firstaid')" class="tactical-card rounded p-5 cursor-pointer hover:scale-[1.01] flex flex-col justify-between group glow-hover">
+                        <div>
+                            <div class="p-3 bg-brand-cyan/15 border border-brand-cyan/20 text-brand-cyan rounded-lg w-12 h-12 flex items-center justify-center mb-4 transition-all group-hover:scale-105">
+                                <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-base font-bold text-white group-hover:text-brand-cyan transition-colors">First Aid Essentials</h3>
+                            <p class="text-xs text-slate-400 mt-2">Severe trauma support guidelines, airway clear methods, and CPR pacing instructions.</p>
+                        </div>
+                        <div class="text-[10px] font-mono text-slate-500 mt-5 pt-3 border-t border-slate-900 flex justify-between items-center">
+                            <span>SURVIVAL MODULE 06</span>
+                            <span class="text-brand-cyan flex items-center gap-1">Access Protocol <i data-lucide="arrow-right" class="w-3 h-3"></i></span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- Preparedness Instruction Modal Backdrop -->
+        <div id="safety-modal-container" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative transition-all" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+                
+                <!-- Modal Close Trigger -->
+                <button onclick="closeSafetyModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white bg-slate-950 p-1.5 rounded border border-slate-800 hover:border-slate-700 transition-colors focus:outline-none" aria-label="Close Safety Panel">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Dynamic Modal Injected Body -->
+                <div class="p-6 md:p-8" id="modal-hydrated-content">
+                    <!-- Dynamic Hydration Target -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 5: Emergency Direct-line Call Directory -->
+        <section id="contact-section" class="py-20 bg-slate-950 border-b border-slate-900">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <div class="mb-10 text-left gsap-section">
+                    <span class="text-[10px] font-bold text-brand-cyan uppercase tracking-widest font-mono">Immediate Civil Assistance</span>
+                    <h2 class="text-2xl md:text-3xl font-bold text-white mt-1">Federal Command Call Directory</h2>
+                    <p class="text-slate-400 text-xs mt-1">Direct telecommunication linkages with active crisis response hubs. Tap-to-call active.</p>
+                </div>
+
+                <!-- Call Directory Grid -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    
+                    <!-- Call Entry 1 -->
+                    <a href="tel:108" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="truck" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Emergency Medical</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Ambulance Hub</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">108</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 2 -->
+                    <a href="tel:101" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="flame" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Fire Control</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Fire Response</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">101</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 3 -->
+                    <a href="tel:100" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Law Enforcement</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Police Direct</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">100</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 4 -->
+                    <a href="tel:1078" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="globe" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Disaster Ops</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">National Agency</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">1078</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 5 -->
+                    <a href="tel:104" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="crosshair" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Medical Advice</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Health Helpline</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">104</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 6 -->
+                    <a href="tel:1098" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="smile" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Youth Protection</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Child Helpline</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">1098</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 7 -->
+                    <a href="tel:1091" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="user-check" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Crisis Support</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Women Support</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">1091</span>
+                        </div>
+                    </a>
+
+                    <!-- Call Entry 8 -->
+                    <a href="tel:1554" class="tactical-card rounded p-5 flex flex-col justify-between hover:scale-[1.02] focus-visible:ring-2 focus-visible:ring-brand-cyan group">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="p-2 rounded bg-slate-950 group-hover:bg-brand-red/10 border border-slate-800 group-hover:border-brand-red/25 text-slate-400 group-hover:text-brand-red transition-all">
+                                <i data-lucide="anchor" class="w-5 h-5"></i>
+                            </div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase">Maritime Safety</span>
+                        </div>
+                        <div>
+                            <span class="text-[8px] text-slate-500 uppercase tracking-widest font-mono font-bold block mb-1">Coast Guard Ops</span>
+                            <span class="text-xl md:text-2xl font-bold text-white group-hover:text-brand-cyan transition-colors font-mono">1554</span>
+                        </div>
+                    </a>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: Regional Readiness Checklist & Incident Form -->
+        <section id="report-section" class="py-20 bg-slate-900/10 relative overflow-hidden">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+                
+                <!-- Regional Security Checksheet -->
+                <div class="gsap-section">
+                    <span class="text-[10px] font-bold text-brand-cyan uppercase tracking-widest font-mono">Civil Preparedness Checklist</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Readiness Deployment Setup</h3>
+                    <p class="text-slate-400 text-xs mt-1 mb-6 leading-relaxed">Secure your regional civil protection tasks. Completing these verifies localized support coordinates before sending reports.</p>
+                    
+                    <div class="tactical-card rounded p-6">
+                        <div class="flex justify-between text-[11px] font-mono mb-2">
+                            <span class="text-slate-400">Completion Matrix</span>
+                            <span id="checklist-pct" class="text-brand-cyan font-bold">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 rounded-full h-1.5 mb-6 overflow-hidden">
+                            <div id="checklist-bar" class="bg-brand-cyan h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+
+                        <!-- Checksheet Interactive Elements Target -->
+                        <div class="space-y-3" id="checklist-items"></div>
+                        
+                        <div id="checklist-success" class="hidden mt-4 p-3.5 rounded bg-brand-green/10 border border-brand-green/20 text-brand-green text-xs flex items-center gap-2">
+                            <i data-lucide="check-circle" class="w-4 h-4 text-brand-green"></i> System Check Completed. All regional civil channels are synced.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incident Transmission Form -->
+                <div class="gsap-section">
+                    <span class="text-[10px] font-bold text-brand-cyan uppercase tracking-widest font-mono font-bold">Encrypted Connection</span>
+                    <h3 class="text-2xl font-bold text-white mt-1">Incident Report Dispatch</h3>
+                    <p class="text-slate-400 text-xs mt-1 mb-6">Transmit verified civil risk logs directly to regional disaster coordination monitors.</p>
+
+                    <div class="tactical-card rounded p-6 relative">
+                        <form id="incident-form" class="space-y-4" onsubmit="handleFormSubmit(event)">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-[9px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Hazard Vector</label>
+                                    <select required class="w-full p-2.5 rounded tactical-input text-xs">
+                                        <option value="" disabled selected>Select event class...</option>
+                                        <option value="flood">Severe Flash Flood</option>
+                                        <option value="fire">Industrial / Structure Fire</option>
+                                        <option value="medical">Triage Medical Crisis</option>
+                                        <option value="structural">Structural Core Damage</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[9px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Severity Level</label>
+                                    <select required class="w-full p-2.5 rounded tactical-input text-xs">
+                                        <option value="low">Category Low</option>
+                                        <option value="medium">Category Moderate</option>
+                                        <option value="high" class="text-brand-orange font-semibold">Category Severe</option>
+                                        <option value="critical" class="text-brand-red font-semibold">Category Critical</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Geographical Coordinates / Address</label>
+                                <input type="text" required placeholder="e.g., 23.2599° N, 77.4126° E" class="w-full p-2.5 rounded tactical-input text-xs placeholder-slate-700">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-mono uppercase tracking-wider text-slate-400 mb-1.5">Situation Log Overview</label>
+                                <textarea required rows="3" placeholder="Log critical risk conditions, available resources, and immediate evacuation requirements..." class="w-full p-2.5 rounded tactical-input text-xs placeholder-slate-700 resize-none"></textarea>
+                            </div>
+                            <button type="submit" id="submit-btn" class="w-full py-3 mt-2 rounded bg-brand-cyan hover:bg-cyan-400 text-slate-950 font-bold transition-all duration-300 flex justify-center items-center gap-2 relative overflow-hidden text-xs uppercase tracking-wider">
+                                <span id="btn-text">Transmit Signal Uplink</span>
+                                <i data-lucide="send" id="btn-icon" class="w-3.5 h-3.5"></i>
+                                <div id="btn-loader" class="loader hidden"></div>
+                            </button>
+                        </form>
+                        
+                        <!-- Successful Transmission Mask -->
+                        <div id="form-success" class="absolute inset-0 bg-slate-950/95 flex flex-col items-center justify-center rounded p-6 text-center opacity-0 pointer-events-none transition-opacity duration-300 border border-brand-green/30">
+                            <div class="w-12 h-12 rounded-full bg-brand-green/10 text-brand-green flex items-center justify-center mb-4 border border-brand-green/20">
+                                <i data-lucide="check" class="w-5 h-5"></i>
+                            </div>
+                            <h4 class="text-base font-bold text-white mb-1">Signal Uplink Consolidated</h4>
+                            <p class="text-xs text-slate-400 mb-4 font-mono">Federal Registry ID: <span class="text-white">#DIS-<span id="ref-id">0000</span></span></p>
+                            <button onclick="resetForm()" class="px-4 py-2 bg-slate-900 hover:bg-slate-850 border border-slate-800 text-[10px] font-mono uppercase tracking-widest text-brand-cyan hover:underline transition-all rounded">Reset Operational Channel</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- FOOTER: Institutional Cryptographic Footer -->
+        <footer class="mt-auto py-8 border-t border-slate-900 bg-slate-950">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex items-center gap-2 opacity-65">
+                    <i data-lucide="shield" class="w-4 h-4 text-brand-cyan"></i>
+                    <span class="text-xs font-semibold tracking-widest text-white uppercase">AEGIS RESCUENET PLATFORM</span>
+                </div>
+                <div class="text-[9px] text-slate-500 font-mono tracking-wider text-center md:text-right">
+                    SECURE LAYER ACTIVE • AES-GCM-256 CRITICAL LINK ENCRYPTED
+                </div>
+            </div>
+        </footer>
+    </main>
+
+    <script>
+        // Initialize Core Vector Icons
+        lucide.createIcons();
+
+        // Register Scroll Trigger plugin inside GSAP
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Interactive Toast Message Service
+        function dispatchToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            if (!container) return;
+            
+            const toast = document.createElement("div");
+            toast.className = "p-3 bg-slate-900 border border-slate-800 rounded shadow-2xl flex items-center gap-2.5 transition-all duration-300 opacity-0 translate-y-2 pointer-events-auto select-none";
+            
+            let iconCode = `<i data-lucide="info" class="w-4 h-4 text-brand-cyan"></i>`;
+            if (type === "warning") iconCode = `<i data-lucide="alert-triangle" class="w-4 h-4 text-brand-orange"></i>`;
+            if (type === "success") iconCode = `<i data-lucide="check-circle" class="w-4 h-4 text-brand-green"></i>`;
+            
+            toast.innerHTML = `
+                ${iconCode}
+                <span class="text-xs text-slate-200 font-medium">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            // Subtle transition entries
+            setTimeout(() => {
+                toast.classList.remove("opacity-0", "translate-y-2");
+            }, 50);
+            
+            // Clean dismissal logic
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "translate-y-[-4px]");
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- 1. System Clock Management ---
+        function updateClock() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute:'2-digit', second:'2-digit' });
+            document.getElementById('live-clock').textContent = timeStr + ' UTC';
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // --- 2. Live Synchronization Loop ---
+        let secondsAgo = 0;
+        setInterval(() => {
+            secondsAgo++;
+            const el = document.getElementById('last-updated');
+            const spinner = document.getElementById('update-spinner');
+            if (el && spinner) {
+                if(secondsAgo > 45) {
+                    spinner.classList.add('animate-spin', 'text-brand-cyan');
+                    el.textContent = "Updating operational data...";
+                    setTimeout(() => {
+                        secondsAgo = 0;
+                        spinner.classList.remove('animate-spin', 'text-brand-cyan');
+                        el.textContent = "Updated just now";
+                        pulseNodes(); // Flashes the response map active nodes
+                        dispatchToast("Regional disaster database synchronized", "success");
+                    }, 1200);
+                } else if(secondsAgo > 1) {
+                    el.textContent = `Updated ${secondsAgo}s ago`;
+                }
+            }
+        }, 1000);
+
+        // --- 3. Staggered Stat Counts Animation ---
+        const counters = document.querySelectorAll('.stat-counter');
+        counters.forEach(counter => {
+            const target = parseFloat(counter.getAttribute('data-target'));
+            const suffix = counter.getAttribute('data-suffix') || '';
+            const prefix = counter.getAttribute('data-prefix') || '';
+            let count = 0;
+            const duration = 1500; // milliseconds
+            const increment = target / (duration / 16); 
+            const isDecimal = target % 1 !== 0;
+            
+            const updateCount = () => {
+                count += increment;
+                if (count < target) {
+                    counter.innerText = prefix + (isDecimal ? count.toFixed(1) : Math.ceil(count)).toLocaleString() + suffix;
+                    requestAnimationFrame(updateCount);
+                } else {
+                    counter.innerText = prefix + target.toLocaleString() + suffix;
+                }
+            };
+            
+            ScrollTrigger.create({
+                trigger: counter,
+                start: "top 95%",
+                onEnter: () => {
+                    counter.innerText = prefix + '0' + suffix;
+                    count = 0;
+                    updateCount();
+                },
+                once: true
+            });
+        });
+
+        // --- 4. Responsive Nav Actions ---
+        const menuBtn = document.getElementById("mobile-menu-toggle");
+        const drawer = document.getElementById("mobile-drawer");
+        
+        if (menuBtn && drawer) {
+            menuBtn.addEventListener("click", () => {
+                const isHidden = drawer.classList.contains("hidden");
+                if (isHidden) {
+                    drawer.classList.remove("hidden");
+                    document.getElementById("menu-icon-state").setAttribute("data-lucide", "x");
+                } else {
+                    drawer.classList.add("hidden");
+                    document.getElementById("menu-icon-state").setAttribute("data-lucide", "menu");
+                }
+                lucide.createIcons();
+            });
+        }
+
+        document.querySelectorAll(".mobile-nav-link").forEach(link => {
+            link.addEventListener("click", () => {
+                if (drawer) {
+                    drawer.classList.add("hidden");
+                    document.getElementById("menu-icon-state").setAttribute("data-lucide", "menu");
+                    lucide.createIcons();
+                }
+            });
+        });
+
+        // --- 5. Active Alert Filtering Engine ---
+        function filterHazards(category) {
+            const btnList = document.querySelectorAll(".hazard-filter-btn");
+            btnList.forEach(btn => {
+                if(btn.getAttribute("data-filter") === category) {
+                    btn.classList.add("border-brand-cyan", "bg-brand-cyan/10", "text-brand-cyan");
+                    btn.classList.remove("border-slate-800", "text-slate-400");
+                } else {
+                    btn.classList.remove("border-brand-cyan", "bg-brand-cyan/10", "text-brand-cyan");
+                    btn.classList.add("border-slate-800", "text-slate-400");
+                }
+            });
+
+            const cards = document.querySelectorAll(".hazard-card");
+            cards.forEach(card => {
+                const cardCat = card.getAttribute("data-category");
+                const cardSev = card.getAttribute("data-severity");
+                
+                if (category === "all") {
+                    card.style.display = "flex";
+                } else if (category === "critical" && cardSev === "critical") {
+                    card.style.display = "flex";
+                } else if (cardCat === category) {
+                    card.style.display = "flex";
+                } else {
+                    card.style.display = "none";
+                }
+            });
+            dispatchToast(`Disaster feed filter updated to: ${category.toUpperCase()}`, "info");
+        }
+
+        // Expanded details toggle for Alert cards
+        function toggleAlertDetails(element) {
+            const panel = element.querySelector(".alert-subpanel");
+            const icon = element.querySelector(".chevron-icon");
+            if (!panel) return;
+
+            const isOpen = !panel.classList.contains("hidden");
+            if (isOpen) {
+                panel.classList.add("hidden");
+                icon.style.transform = "rotate(0deg)";
+            } else {
+                panel.classList.remove("hidden");
+                gsap.fromTo(panel, { opacity: 0, y: -5 }, { opacity: 1, y: 0, duration: 0.25 });
+                icon.style.transform = "rotate(180deg)";
+            }
+        }
+
+        // --- 6. Tactical Safety Guides Modal Dataset ---
+        const safetyData = {
+            flood: {
+                title: "Flood Action Protocols",
+                subtitle: "PREPAREDNESS PROTOCOL 01 // HYDRO-CRITICAL SITUATION",
+                tips: "Turbulent flood runoff contains high-energy physical forces. Relocate immediately to high-altitude shelter sites.",
+                steps: [
+                    "Evacuate subterranean structures, basements, and tunnels immediately on detection or alarm sirens.",
+                    "Isolate structural utilities: immediately shut off main power breakers and turn off municipal gas valves.",
+                    "Avoid traveling through standing or running water coordinates. Do not attempt driving through floods.",
+                    "Verify contact pathways and activate emergency location tracking tools on hand devices."
+                ]
+            },
+            earthquake: {
+                title: "Earthquake Tremor Safety",
+                subtitle: "PREPAREDNESS PROTOCOL 02 // SEISMIC WAVE DANGER EVENT",
+                tips: "Reinforce physical protection zones. Movement is transient, but falling structure materials present high immediate risks.",
+                steps: [
+                    "Drop, Cover, and Hold: Immediately shelter beneath high-stability structural furniture.",
+                    "If outdoors, transition to clear spaces fully away from power cables, masonry, and overhead grids.",
+                    "Do not use elevators. Prepare backup resources for secondary tremor runs within succeeding hours.",
+                    "Carefully confirm exit pathway stability before transitioning out of buildings."
+                ]
+            },
+            fire: {
+                title: "Structure Fire Evacuation",
+                subtitle: "PREPAREDNESS PROTOCOL 03 // INTERIOR ATMOSPHERE CRISIS",
+                tips: "Inhaling superheated particulate smoke presents extreme risk. Maintain low spatial elevation.",
+                steps: [
+                    "Crawl on hands and knees to stay below the high-heat smoke line.",
+                    "Touch the back of your hand to doors to check temperatures before rotating handles.",
+                    "Apply emergency air filtration (damp fabric) over respiratory airways.",
+                    "Assemble immediately at the outer perimeter muster coordinates and file survival check-ins."
+                ]
+            },
+            cyclone: {
+                title: "Cyclone Wind Readiness",
+                subtitle: "PREPAREDNESS PROTOCOL 04 // BAROMETRIC WIND CRISIS",
+                tips: "High-speed atmospheric debris presents severe ballistic risks. Stay within solid structural spaces.",
+                steps: [
+                    "Affix impact-rated storm panels over glass zones and lock exterior entryways.",
+                    "Pre-position 72 hours of water reserves and backup power packs for medical devices.",
+                    "Evacuate standard lightweight or mobile framing structures immediately upon agency sirens.",
+                    "Maintain continuous monitoring of emergency SATCOM signals."
+                ]
+            },
+            heatwave: {
+                title: "Heatwave Exposure Protection",
+                subtitle: "PREPAREDNESS PROTOCOL 05 // HEATLOAD PHYSIOLOGY CONCERN",
+                tips: "Internal organ damage accelerates rapidly under ambient heat loads. Focus on core temperature regulation.",
+                steps: [
+                    "Limit active field tasks and heavy manual efforts during peak radiation periods.",
+                    "Maintain high intake of electrolyte and saline water, even without immediate thirst sensations.",
+                    "Deploy solar-reflective shields on structures to limit thermal energy intake.",
+                    "Check on family and team nodes frequently for early signs of heat exhaustion."
+                ]
+            },
+            firstaid: {
+                title: "First Aid Essentials",
+                subtitle: "PREPAREDNESS PROTOCOL 06 // FIELD TRAUMA SUPPORT MODALITY",
+                tips: "Severe blood loss must be managed within the initial golden minutes. Apply heavy compression elements.",
+                steps: [
+                    "Hemorrhage Control: Place specialized tourniquets high and tight on injured extremities.",
+                    "Establish clear respiration paths: position unconscious survivors on their side to prevent choking.",
+                    "Provide physical CPR: administer cycles of 30 rapid chest presses followed by 2 breaths at 100bpm.",
+                    "Manage shock: insulate victims using dry emergency rescue layers to conserve thermal body heat."
+                ]
+            }
+        };
+
+        function openSafetyModal(topic) {
+            const container = document.getElementById("safety-modal-container");
+            const target = document.getElementById("modal-hydrated-content");
+            const data = safetyData[topic];
+            if (!container || !target || !data) return;
+
+            let stepsHTML = "";
+            data.steps.forEach((step, i) => {
+                stepsHTML += `
+                    <div class="flex items-start gap-3.5 p-3 rounded bg-slate-950 border border-slate-900">
+                        <span class="w-6 h-6 rounded-full bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30 flex items-center justify-center font-mono text-xs font-bold shrink-0 mt-0.5">${i+1}</span>
+                        <p class="text-xs text-slate-300 leading-relaxed">${step}</p>
+                    </div>
+                `;
+            });
+
+            target.innerHTML = `
+                <div>
+                    <span class="text-[9px] font-mono tracking-widest text-brand-cyan uppercase block mb-1">${data.subtitle}</span>
+                    <h2 class="text-lg md:text-xl font-bold text-white mb-4" id="modal-title">${data.title}</h2>
+                    
+                    <div class="mb-6 p-4 rounded bg-brand-red/5 border border-brand-red/20 text-xs text-brand-red leading-relaxed">
+                        <strong class="uppercase font-mono block text-[9px] tracking-wider mb-1">CRITICAL DIRECTIVE</strong>
+                        ${data.tips}
+                    </div>
+
+                    <h3 class="text-[9px] uppercase font-mono tracking-widest text-slate-500 mb-3">ACTION STEPS TIMELINE</h3>
+                    <div class="space-y-3.5 mb-6">
+                        ${stepsHTML}
+                    </div>
+
+                    <div class="flex flex-wrap justify-between items-center gap-4 pt-4 border-t border-slate-800">
+                        <button onclick="simulatePDFDownload(this)" class="px-5 py-2.5 rounded bg-brand-cyan hover:bg-cyan-400 text-slate-950 font-bold transition-all flex items-center gap-2 text-xs uppercase tracking-wider relative overflow-hidden">
+                            <span class="btn-lbl">Download Survival Manual</span>
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            <div class="hidden loader shrink-0 border-slate-950 border-left-transparent"></div>
+                        </button>
+                        <button onclick="closeSafetyModal()" class="px-4 py-2.5 rounded border border-slate-700 hover:bg-slate-800 text-slate-300 text-xs font-bold transition-colors">
+                            Close Manual
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            container.classList.remove("hidden");
+            document.body.style.overflow = "hidden"; // Prevent background scrolling
+            lucide.createIcons();
+            
+            // GSAP Modal Entry Slide-in
+            gsap.fromTo(container.firstElementChild, { scale: 0.95, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "power2.out" });
+        }
+
+        function closeSafetyModal() {
+            const container = document.getElementById("safety-modal-container");
+            if (!container) return;
+            
+            gsap.to(container.firstElementChild, { 
+                scale: 0.95, 
+                opacity: 0, 
+                duration: 0.2, 
+                onComplete: () => {
+                    container.classList.add("hidden");
+                    document.body.style.overflow = ""; // Resume background scroll
+                } 
+            });
+        }
+
+        // Survival guide simulated PDF download action
+        function simulatePDFDownload(btn) {
+            const lbl = btn.querySelector(".btn-lbl");
+            const icon = btn.querySelector("[data-lucide]");
+            const ldr = btn.querySelector(".loader");
+            if (!lbl || !ldr) return;
+
+            btn.disabled = true;
+            lbl.textContent = "Compiling PDF Data...";
+            icon.classList.add("hidden");
+            ldr.classList.remove("hidden");
+
+            setTimeout(() => {
+                lbl.textContent = "Manual Synced to Storage";
+                ldr.classList.add("hidden");
+                dispatchToast("Safety Manual stored on device successfully", "success");
+                btn.classList.add("bg-brand-green");
+                btn.classList.remove("bg-brand-cyan");
+                
+                setTimeout(() => {
+                    btn.disabled = false;
+                    lbl.textContent = "Download Survival Manual";
+                    icon.classList.remove("hidden");
+                    btn.classList.remove("bg-brand-green");
+                    btn.classList.add("bg-brand-cyan");
+                }, 3000);
+            }, 2000);
+        }
+
+        // --- 7. Simulated Evacuation Route Calculator ---
+        function calculateShelterRoute(shelterName) {
+            dispatchToast(`Calculating safe route to ${shelterName}...`, "info");
+            
+            setTimeout(() => {
+                dispatchToast(`Optimized route calculated avoiding hazards. Path shared.`, "success");
+            }, 1800);
+        }
+
+        // --- 8. Regional Checklist Controls ---
+        const protocolChecksteps = [
+            "Sync and lock primary command center satellite channels.",
+            "Test auxiliary power supply nodes at municipal receiving areas.",
+            "Pre-position critical medicines at all camp locations.",
+            "Verify tactical alert channels with local protection hubs.",
+            "Clear secondary high-ground muster routes for Sector 4."
+        ];
+        
+        let checkedCount = 0;
+        const checkTarget = document.getElementById('checklist-items');
+        
+        if (checkTarget) {
+            protocolChecksteps.forEach((step, idx) => {
+                const item = document.createElement('div');
+                item.className = "flex items-start gap-3 p-3 rounded border border-slate-900 bg-slate-950/40 cursor-pointer hover:bg-slate-900/50 transition-all duration-200 select-none group";
+                item.innerHTML = `
+                    <div class="mt-0.5 w-4 h-4 rounded border border-slate-800 flex items-center justify-center shrink-0 group-hover:border-brand-cyan transition-colors check-frame">
+                        <i data-lucide="check" class="check-icon w-3 h-3 text-slate-950 opacity-0 transition-opacity"></i>
+                    </div>
+                    <span class="text-xs text-slate-300 transition-all item-lbl">${step}</span>
+                `;
+                
+                item.addEventListener('click', function() {
+                    const active = this.classList.contains('step-checked');
+                    const frame = this.querySelector('.check-frame');
+                    const icon = this.querySelector('.check-icon');
+                    const label = this.querySelector('.item-lbl');
+                    
+                    if (frame && icon && label) {
+                        if(!active) {
+                            this.classList.add('step-checked');
+                            frame.classList.replace('border-slate-800', 'border-brand-cyan');
+                            frame.classList.add('bg-brand-cyan');
+                            icon.classList.remove('opacity-0');
+                            label.classList.add('line-through', 'text-slate-500');
+                            checkedCount++;
+                            gsap.fromTo(frame, {scale: 0.85}, {scale: 1, duration: 0.15, ease: "back.out(2)"});
+                            dispatchToast("Safety task secured", "info");
+                        } else {
+                            this.classList.remove('step-checked');
+                            frame.classList.replace('border-brand-cyan', 'border-slate-800');
+                            frame.classList.remove('bg-brand-cyan');
+                            icon.classList.add('opacity-0');
+                            label.classList.remove('line-through', 'text-slate-500');
+                            checkedCount--;
+                        }
+                        evaluateChecklistProgress();
+                    }
+                });
+                checkTarget.appendChild(item);
+            });
+            lucide.createIcons();
+        }
+
+        function evaluateChecklistProgress() {
+            const percent = Math.round((checkedCount / protocolChecksteps.length) * 100);
+            document.getElementById('checklist-pct').textContent = percent + '%';
+            document.getElementById('checklist-bar').style.width = percent + '%';
+            
+            const banner = document.getElementById('checklist-success');
+            if(percent === 100) {
+                banner.classList.remove('hidden');
+                gsap.fromTo(banner, {opacity: 0, y: 8}, {opacity: 1, y: 0, duration: 0.35});
+                dispatchToast("All safety checklists verified! Area authorized.", "success");
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        // --- 9. Incident Report Dispatch Form ---
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submit-btn');
+            const txt = document.getElementById('btn-text');
+            const icon = document.getElementById('btn-icon');
+            const ldr = document.getElementById('btn-loader');
+            const mask = document.getElementById('form-success');
+            
+            // Set sending system status
+            btn.disabled = true;
+            btn.classList.add('bg-slate-900', 'text-slate-500');
+            btn.classList.remove('bg-brand-cyan', 'hover:bg-cyan-400');
+            txt.textContent = 'TRANSMITTING ENCRYPTED LINK...';
+            icon.classList.add('hidden');
+            ldr.classList.remove('hidden');
+            
+            setTimeout(() => {
+                document.getElementById('ref-id').textContent = Math.floor(1000 + Math.random() * 9000);
+                mask.classList.remove('opacity-0', 'pointer-events-none');
+                gsap.fromTo(mask.querySelector('div'), {scale: 0.9, opacity: 0}, {scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.2)"});
+                dispatchToast("Incident report securely uploaded to emergency registry", "success");
+            }, 1800);
+        }
+
+        function resetForm() {
+            document.getElementById('incident-form').reset();
+            const btn = document.getElementById('submit-btn');
+            const txt = document.getElementById('btn-text');
+            const icon = document.getElementById('btn-icon');
+            const ldr = document.getElementById('btn-loader');
+            const mask = document.getElementById('form-success');
+            
+            mask.classList.add('opacity-0', 'pointer-events-none');
+            btn.disabled = false;
+            btn.classList.remove('bg-slate-900', 'text-slate-500');
+            btn.classList.add('bg-brand-cyan');
+            txt.textContent = 'TRANSMIT SIGNAL UPLINK';
+            icon.classList.remove('hidden');
+            ldr.classList.add('hidden');
+        }
+
+        // --- 10. Signature Experience: National Emergency Response Network Map ---
+        const canvas = document.getElementById('network-map');
+        const container = document.getElementById('map-container');
+        const tooltip = document.getElementById('map-tooltip');
+        const tooltipText = document.getElementById('tooltip-text');
+        
+        let ctx, width, height;
+        let points = [];
+        let connections = [];
+        let pulses = [];
+        let particles = [];
+
+        // India spatial coordinates representing geographic boundary contour (Normalized [0,1] space)
+        const indiaContours = [
+            {x: 0.50, y: 0.12}, {x: 0.58, y: 0.18}, {x: 0.62, y: 0.28}, {x: 0.70, y: 0.32},
+            {x: 0.88, y: 0.35}, {x: 0.94, y: 0.40}, {x: 0.84, y: 0.46}, {x: 0.76, y: 0.48},
+            {x: 0.68, y: 0.54}, {x: 0.56, y: 0.74}, {x: 0.50, y: 0.88}, {x: 0.46, y: 0.72},
+            {x: 0.38, y: 0.52}, {x: 0.22, y: 0.42}, {x: 0.30, y: 0.34}, {x: 0.42, y: 0.24}
+        ];
+
+        // Central Regional Coordination Command Hub
+        const coreHub = {x: 0.50, y: 0.42, isHub: true, label: 'Central Disaster Command (HQ)'};
+        
+        // Active Incidents (Red), Shelters (Green), Volunteer Centers (Blue) Data Nodes
+        const networkNodesData = [
+            {x: 0.82, y: 0.38, type: 'critical', label: '[FLD-01] Coastal Flood Sector 4'},
+            {x: 0.38, y: 0.72, type: 'critical', label: '[EQ-04] Structural Tremor Center'},
+            {x: 0.30, y: 0.38, type: 'shelter', label: 'Relief Camp Alpha (Capacity: 90%)'},
+            {x: 0.64, y: 0.22, type: 'shelter', label: 'Relief Camp Beta (Capacity: 15%)'},
+            {x: 0.58, y: 0.58, type: 'warning', label: '[WLD-03] Arid Fire Front'},
+            {x: 0.45, y: 0.32, type: 'volunteer', label: 'Volunteers Hub 01 // Logistics Hub'},
+            {x: 0.52, y: 0.68, type: 'volunteer', label: 'Volunteers Hub 02 // Logistics Hub'}
+        ];
+
+        function resizeCanvas() {
+            if(!container || !canvas) return;
+            width = canvas.width = container.clientWidth;
+            height = canvas.height = container.clientHeight;
+            initializeMapNetwork();
+        }
+
+        function initializeMapNetwork() {
+            points = [];
+            connections = [];
+            
+            const wRange = width * 0.85;
+            const hRange = height * 0.82;
+            const offsetWidth = width * 0.08;
+            const offsetHeight = height * 0.09;
+
+            // Generate background tracking infrastructure network nodes
+            for(let i=0; i<40; i++) {
+                points.push({
+                    x: offsetWidth + (Math.random() * wRange),
+                    y: offsetHeight + (Math.random() * hRange),
+                    size: Math.random() * 1.2 + 0.6,
+                    alpha: Math.random() * 0.35 + 0.15,
+                    isBackground: true
+                });
+            }
+
+            const injectSpecificNode = (raw, isHub = false) => {
+                const px = offsetWidth + (raw.x * wRange);
+                const py = offsetHeight + (raw.y * hRange);
+                const p = { 
+                    x: px, 
+                    y: py, 
+                    size: isHub ? 5.5 : 4, 
+                    alpha: 1, 
+                    type: raw.type, 
+                    isHub: isHub, 
+                    label: raw.label 
+                };
+                points.push(p);
+                return p;
+            };
+
+            const centralHubPoint = injectSpecificNode(coreHub, true);
+            const physicalActivePoints = networkNodesData.map(node => injectSpecificNode(node));
+
+            // Map data signal paths to the central coordinating hub
+            physicalActivePoints.forEach(node => {
+                connections.push({from: centralHubPoint, to: node});
+                // Continuous data signaling loops
+                setInterval(() => triggerPulseNode(node.x, node.y, node.type), 2200 + Math.random() * 1200);
+                setInterval(() => dispatchTelemetryParticle(centralHubPoint, node), 600 + Math.random() * 1800);
+            });
+            
+            // Build adjacent mesh lines for background points
+            for(let i=0; i<25; i++) {
+                let nodeA = points[Math.floor(Math.random() * points.length)];
+                let nodeB = points[Math.floor(Math.random() * points.length)];
+                const dist = Math.hypot(nodeA.x - nodeB.x, nodeA.y - nodeB.y);
+                if(dist < (width * 0.16) && nodeA.isBackground && nodeB.isBackground) {
+                    connections.push({from: nodeA, to: nodeB, isBg: true});
+                }
+            }
+        }
+
+        function triggerPulseNode(x, y, type) {
+            let color = '34, 211, 238'; // Default Cyan
+            if (type === 'critical') color = '248, 113, 113'; // Emergency Red
+            if (type === 'warning') color = '251, 146, 60'; // Warning Orange
+            if (type === 'shelter') color = '74, 222, 128'; // Shelter Green
+            if (type === 'volunteer') color = '129, 140, 248'; // Volunteer Blue
+            
+            pulses.push({
+                x, y, radius: 0, maxRadius: 24, alpha: 0.6, color
+            });
+        }
+
+        function pulseNodes() {
+            const activeOnly = points.filter(p => !p.isBackground && !p.isHub);
+            activeOnly.forEach(p => triggerPulseNode(p.x, p.y, p.type));
+        }
+
+        function dispatchTelemetryParticle(start, end) {
+            particles.push({
+                x: start.x, y: start.y,
+                endX: end.x, endY: end.y,
+                progress: 0, speed: 0.008 + Math.random() * 0.012
+            });
+        }
+
+        function executeMapRenderLoop() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw abstract regional boundary line
+            ctx.beginPath();
+            const wRange = width * 0.85;
+            const hRange = height * 0.82;
+            const offsetWidth = width * 0.08;
+            const offsetHeight = height * 0.09;
+            
+            indiaContours.forEach((pt, i) => {
+                const px = offsetWidth + (pt.x * wRange);
+                const py = offsetHeight + (pt.y * hRange);
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.strokeStyle = 'rgba(34, 211, 238, 0.04)';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+
+            // Draw connection nodes
+            connections.forEach(conn => {
+                ctx.beginPath();
+                ctx.moveTo(conn.from.x, conn.from.y);
+                ctx.lineTo(conn.to.x, conn.to.y);
+                if(conn.isBg) {
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+                    ctx.lineWidth = 0.5;
+                } else {
+                    ctx.strokeStyle = 'rgba(34, 211, 238, 0.12)'; 
+                    ctx.lineWidth = 1;
+                }
+                ctx.stroke();
+            });
+
+            // Draw active node pulsing indicators
+            for(let i = pulses.length - 1; i >= 0; i--) {
+                let p = pulses[i];
+                p.radius += 0.35;
+                p.alpha -= 0.015;
+                
+                if(p.alpha <= 0) {
+                    pulses.splice(i, 1);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(${p.color}, ${p.alpha})`;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            }
+
+            // Draw data packets traversing down connecting links
+            for(let i = particles.length - 1; i >= 0; i--) {
+                let p = particles[i];
+                p.progress += p.speed;
+                
+                if(p.progress >= 1) {
+                    particles.splice(i, 1);
+                } else {
+                    p.x = p.x + (p.endX - p.x) * p.speed;
+                    p.y = p.y + (p.endY - p.y) * p.speed;
+                    
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+                    ctx.fillStyle = '#22d3ee'; // Cyan packet glow
+                    ctx.fill();
+                }
+            }
+
+            // Render node anchors
+            points.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                if(p.isHub) {
+                    ctx.fillStyle = '#ffffff';
+                } else if(p.type === 'critical') {
+                    ctx.fillStyle = '#f87171'; // Red Incident
+                } else if(p.type === 'warning') {
+                    ctx.fillStyle = '#fb923c'; // Orange warning
+                } else if(p.type === 'shelter') {
+                    ctx.fillStyle = '#4ade80'; // Green Shelter
+                } else if(p.type === 'volunteer') {
+                    ctx.fillStyle = '#818cf8'; // Blue volunteer
+                } else {
+                    ctx.fillStyle = `rgba(51, 65, 85, ${p.alpha})`; 
+                }
+                ctx.fill();
+            });
+
+            requestAnimationFrame(executeMapRenderLoop);
+        }
+
+        // Mouse hover operations on response canvas nodes
+        if(canvas) {
+            ctx = canvas.getContext('2d');
+            
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const mouseX = e.clientX - rect.left;
+                const mouseY = e.clientY - rect.top;
+                
+                let focused = false;
+                points.forEach(p => {
+                    if(p.isBackground) return;
+                    const d = Math.hypot(p.x - mouseX, p.y - mouseY);
+                    if(d < p.size + 8) { 
+                        tooltipText.textContent = p.label;
+                        tooltip.style.left = `${p.x}px`;
+                        tooltip.style.top = `${p.y}px`;
+                        tooltip.style.opacity = '1';
+                        canvas.style.cursor = 'pointer';
+                        focused = true;
+                    }
+                });
+                if(!focused) {
+                    tooltip.style.opacity = '0';
+                    canvas.style.cursor = 'crosshair';
+                }
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                tooltip.style.opacity = '0';
+            });
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        
+        window.addEventListener('load', () => {
+            resizeCanvas();
+            executeMapRenderLoop();
+
+            // GSAP Staggered Hero Elements Load In
+            gsap.from(".gsap-hero", {
+                y: 25,
+                opacity: 0,
+                duration: 0.8,
+                stagger: 0.12,
+                ease: "power2.out",
+                delay: 0.15
+            });
+
+            // Smooth viewport scroll stagger reveal reveals
+            gsap.utils.toArray('.gsap-section').forEach(sec => {
+                gsap.from(sec, {
+                    scrollTrigger: {
+                        trigger: sec,
+                        start: "top 88%",
+                    },
+                    y: 30,
+                    opacity: 0,
+                    duration: 0.7,
+                    ease: "power2.out"
+                });
+            });
+
+            dispatchToast("Emergency command center online and tracking", "success");
+        });
+
+    </script>
+</body>
+</html>
